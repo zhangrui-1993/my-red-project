@@ -14,7 +14,7 @@ const captchaInputEl = ref<HTMLInputElement | null>(null)
 const shareTip = ref('分享给好友，看看 TA 是谁 👑')
 const confettiPieces = ref<Array<{ id: number; left: string; duration: string; delay: string; color: string; char: string }>>([])
 
-const imageModules = import.meta.glob<string>('./assets/*.png', {
+const imageModules = import.meta.glob<string>('./assets/*.svg', {
   eager: true,
   query: '?url',
   import: 'default',

@@ -984,12 +984,12 @@ export const testData: TestData = {
 }
 
 // Q 版形象图：与组件同目录下的 assets/
-const imageModules = import.meta.glob<string>('./assets/*.png', {
+const imageModules = import.meta.glob<string>('./assets/*.svg', {
   eager: true,
   query: '?url',
   import: 'default',
 })
 
 export function monsterImage(code: string): string {
-  return imageModules[`./assets/monster-${code}.png`] ?? ''
+  return imageModules[`./assets/monster-${code}.svg`] ?? ''
 }
