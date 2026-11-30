@@ -147,10 +147,7 @@ async function copyShare() {
 
 let prevBackground = ''
 let prevBackgroundImage = ''
-let prevTitle = ''
 onMounted(() => {
-  prevTitle = document.title
-  document.title = '你是甄嬛传里的谁'
   prevBackground = document.body.style.background
   prevBackgroundImage = document.body.style.backgroundImage
   document.body.style.background = '#FBF6EC'
@@ -158,7 +155,6 @@ onMounted(() => {
     'radial-gradient(circle at 15% 25%,rgba(200,164,92,.07) 0%,transparent 40%),radial-gradient(circle at 85% 75%,rgba(185,58,50,.04) 0%,transparent 40%)'
 })
 onUnmounted(() => {
-  document.title = prevTitle
   document.body.style.background = prevBackground
   document.body.style.backgroundImage = prevBackgroundImage
   confettiTimers.forEach((t) => window.clearTimeout(t))

@@ -1,32 +1,45 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+// 让路由的 meta.title 获得类型提示
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** 页面标题，由下方 afterEach 统一写入 document.title */
+    title?: string
+  }
+}
+
 /**
  * 测试整站挂在 /ancient-soul-test 路由下，内部再分四步：
  *   /ancient-soul-test              首屏 / 门禁后首页
  *   /ancient-soul-test/preference   选择参照偏好
  *   /ancient-soul-test/quiz         24 道题
  *   /ancient-soul-test/result       结果档案
+ *
+ * 页面标题统一在路由的 meta.title 中自定义，组件里不要再写 document.title。
  */
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
       path: '/ancient-soul-test',
+      meta: { title: '性情照见 · 古代人格测试' },
       component: () => import('@/views/soultest/SoulTestLayout.vue'),
       children: [
-        { path: '', name: 'soul-intro', component: () => import('@/views/soultest/IntroView.vue') },
-        { path: 'preference', name: 'soul-preference', component: () => import('@/views/soultest/PreferenceView.vue') },
-        { path: 'quiz', name: 'soul-quiz', component: () => import('@/views/soultest/QuizView.vue') },
-        { path: 'result', name: 'soul-result', component: () => import('@/views/soultest/ResultView.vue') },
+        { path: '', name: 'soul-intro', meta: { title: '性情照见 · 开篇' }, component: () => import('@/views/soultest/IntroView.vue') },
+        { path: 'preference', name: 'soul-preference', meta: { title: '性情照见 · 参照偏好' }, component: () => import('@/views/soultest/PreferenceView.vue') },
+        { path: 'quiz', name: 'soul-quiz', meta: { title: '性情照见 · 测试进行中' }, component: () => import('@/views/soultest/QuizView.vue') },
+        { path: 'result', name: 'soul-result', meta: { title: '性情照见 · 人格档案' }, component: () => import('@/views/soultest/ResultView.vue') },
       ],
     },
     {
       path: '/xiyouji-test',
       name: 'xiyouji-test',
+      meta: { title: '西游妖怪特质鉴定 · 照妖镜' },
       component: () => import('@/views/xiyouji/index.vue'),
     },
     {
       path: '/zhenhuanzhuan-test',
+      meta: { title: '你是甄嬛传里的谁' },
       component: () => import('@/views/zhenhuanzhuan/ZhenhuanQuiz.vue'),
     },
     // 独立运行时，根路径直接进入测试；若并入已有站点，删掉这条重定向即可
@@ -35,6 +48,11 @@ const router = createRouter({
   scrollBehavior() {
     return { top: 0, behavior: 'smooth' }
   },
+})
+
+const DEFAULT_TITLE = '性情照见 · 人格测试'
+router.afterEach((to) => {
+  document.title = to.meta.title || DEFAULT_TITLE
 })
 
 export default router
