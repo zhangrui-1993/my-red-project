@@ -1,4 +1,4 @@
-# 如果生在古代你是哪位名人 · Vue 3 + TypeScript
+# 如果生在古代你是哪位名人 · Vue 3 + TypeScript——重构成
 
 原站点是单文件 `index.html` 的纯前端小工具，这里重构成 **Vue 3 + TypeScript + Vite + Vue Router** 工程，整站挂在 `/ancient-soul-test` 路由下，内容、文案、匹配算法与视觉全部保持一致。
 
