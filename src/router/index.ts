@@ -22,14 +22,15 @@ const router = createRouter({
     },
     {
       path: '/xiyouji-test',
-      component: () => import('@/views/soultest/SoulTestLayout.vue'),
+      name: 'xiyouji-test',
+      component: () => import('@/views/xiyouji/index.vue'),
     },
     {
       path: '/zhenhuanzhuan-test',
       component: () => import('@/views/zhenhuanzhuan/ZhenhuanQuiz.vue'),
     },
     // 独立运行时，根路径直接进入测试；若并入已有站点，删掉这条重定向即可
-    { path: '/', redirect: '/ancient-soul-test' },
+    { path: '/', redirect: '/' },
   ],
   scrollBehavior() {
     return { top: 0, behavior: 'smooth' }
