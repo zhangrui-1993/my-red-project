@@ -24,6 +24,14 @@ npm run preview
 
 访问码仍是 `8888`，也支持 `?code=8888` 自动解锁。
 
+## 路由加载进度条
+
+点击地址切换页面时，顶部会显示一条细进度条：由 `src/router/index.ts` 的全局守卫驱动——
+`beforeEach` 启动、`afterEach` 完成、`onError` 兜底，状态存在 `useRouteProgress` 单例中，
+组件 `RouteProgress.vue` 挂在 `App.vue` 顶层。因为逻辑在守卫层而非各页面内，
+**现有三个测试页与以后新增的任何路由都会自动生效，无需逐页配置**。
+同页仅 query/hash 变化不会触发；进度条有最短展示时间，避免本地秒加载时闪烁。
+
 ## 目录说明
 
 ```
@@ -31,9 +39,11 @@ src/
 ├── components/
 │   ├── AccessGate.vue      # 全屏门禁遮罩（访问码 8888）
 │   ├── RadarChart.vue      # 八维能力雷达图（内联 SVG）
-│   └── ToastHost.vue       # 轻提示
+│   ├── ToastHost.vue       # 轻提示
+│   └── RouteProgress.vue   # 全局路由加载进度条（顶部细条）
 ├── composables/
 │   ├── useSoulTest.ts      # 解锁状态、偏好、作答记录（sessionStorage 持久化）
+│   ├── useRouteProgress.ts # 进度条状态单例（start/done，含渐近动画与最短展示）
 │   └── useToast.ts
 ├── data/
 │   ├── personas.ts         # 48 位人物档案（性情标签、八维数值、自画像、台词）

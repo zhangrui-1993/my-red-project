@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useRouteProgress } from '@/composables/useRouteProgress'
 
 // 让路由的 meta.title 获得类型提示
 declare module 'vue-router' {
@@ -53,6 +54,30 @@ const router = createRouter({
 const DEFAULT_TITLE = '性情照见 · 人格测试'
 router.afterEach((to) => {
   document.title = to.meta.title || DEFAULT_TITLE
+})
+
+/**
+ * 全局路由加载进度条。
+ *
+ * 挂在守卫层而非各页面，因此对所有路由自动生效——现有三个测试页与以后新增的
+ * 任何页面都无需单独配置，真正做到「兼容其他页面」。
+ * - beforeEach：真正切换页面（path 变化）时启动进度条；同页仅 query/hash 变化不触发。
+ * - afterEach：懒加载组件解析 + 导航完成后收尾。
+ * - onError：加载失败同样收尾，避免进度条卡在半途。
+ */
+const { start, done } = useRouteProgress()
+
+router.beforeEach((to, from) => {
+  if (to.path !== from.path) start()
+  return true
+})
+
+router.afterEach(() => {
+  done()
+})
+
+router.onError(() => {
+  done()
 })
 
 export default router
