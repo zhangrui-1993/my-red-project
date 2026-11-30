@@ -20,6 +20,14 @@ const router = createRouter({
         { path: 'result', name: 'soul-result', component: () => import('@/views/soultest/ResultView.vue') },
       ],
     },
+    {
+      path: '/xiyouji-test',
+      component: () => import('@/views/soultest/SoulTestLayout.vue'),
+    },
+    {
+      path: '/zhenhuanzhuan-test',
+      component: () => import('@/views/zhenhuanzhuan/ZhenhuanQuiz.vue'),
+    },
     // 独立运行时，根路径直接进入测试；若并入已有站点，删掉这条重定向即可
     { path: '/', redirect: '/ancient-soul-test' },
   ],
