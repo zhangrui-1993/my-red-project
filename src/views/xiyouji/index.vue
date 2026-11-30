@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { testData, VERIFY_CODE, monsterImage, type MonsterResult, type TestOption } from './data'
+import { testData, VERIFY_CODE, monsterImage, monsterAvatarUrl, type MonsterResult, type TestOption } from './data'
 
 type Screen = 'intro' | 'quiz' | 'reveal' | 'result' | 'atlas'
 
@@ -220,17 +220,284 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     closeDetail()
     closeCaptcha()
+    closeShare()
   }
 }
 
-async function share() {
-  const text = '我在「妖怪特质鉴定局」测出自己是：' + result.value.name + '！' + testData.shareTagline
-  try {
-    await navigator.clipboard.writeText(text)
-    window.alert('鉴定结果已复制，快去昭告天下！')
-  } catch {
-    window.prompt('复制这段话分享给好友：', text)
+// ===== 昭告天下：生成并下载 PNG 分享海报 =====
+const shareOpen = ref(false)
+const shareBusy = ref(false)
+const sharePreviewUrl = ref('')
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('image load failed'))
+    img.src = src
+  })
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines = 99): number {
+  // 按字符逐个排版，兼容中英文混排
+  const chars = Array.from(text)
+  let line = ''
+  let lines = 0
+  for (let i = 0; i < chars.length; i++) {
+    const test = line + chars[i]
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, y + lines * lineHeight)
+      lines++
+      line = chars[i]
+      if (lines >= maxLines - 1) break
+    } else {
+      line = test
+    }
   }
+  if (line && lines < maxLines) {
+    ctx.fillText(line, x, y + lines * lineHeight)
+    lines++
+  }
+  return lines * lineHeight
+}
+
+async function buildPoster(): Promise<HTMLCanvasElement> {
+  const W = 750
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')!
+  const res = result.value
+  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",serif'
+  const ink = '#2b2620'
+  const inkSoft = '#5b5247'
+  const cinnabar = '#c1272d'
+  const cinnabarDeep = '#8f1d22'
+  const gold = '#c9a227'
+
+  // 头像（webp data URL，绘制不会污染画布）
+  let avatar: HTMLImageElement | null = null
+  try {
+    avatar = await loadImage(monsterAvatarUrl(resultCode.value))
+  } catch {
+    avatar = null
+  }
+
+  // 先估算高度：头像 320 + 文案区，按内容动态计算
+  const measure = document.createElement('canvas').getContext('2d')!
+  measure.font = `26px ${FONT}`
+  const analysisLines = Math.ceil(measure.measureText(res.analysis).width / (W - 150))
+  const confLines = Math.ceil(measure.measureText(res.confession).width / (W - 190))
+  const H = 1320 + analysisLines * 38 + confLines * 34
+  canvas.width = W
+  canvas.height = H
+
+  // 背景渐变
+  const bg = ctx.createLinearGradient(0, 0, W, H)
+  bg.addColorStop(0, '#faf5e9')
+  bg.addColorStop(0.55, '#f1e7d2')
+  bg.addColorStop(1, '#eadfc8')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, W, H)
+
+  // 噪点纹理
+  ctx.fillStyle = 'rgba(201,162,39,.08)'
+  for (let i = 0; i < 260; i++) {
+    ctx.fillRect(Math.random() * W, Math.random() * H, 2, 2)
+  }
+
+  // 金色装饰边框
+  ctx.strokeStyle = gold
+  ctx.lineWidth = 3
+  roundRect(ctx, 26, 26, W - 52, H - 52, 18)
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(193,39,45,.35)'
+  ctx.lineWidth = 1.5
+  roundRect(ctx, 36, 36, W - 72, H - 72, 12)
+  ctx.stroke()
+  ctx.fillStyle = gold
+  ;[[26, 26], [W - 60, 26], [26, H - 60], [W - 60, H - 60]].forEach(([x, y]) => {
+    roundRect(ctx, x - 4, y - 4, 38, 38, 8)
+    ctx.fill()
+  })
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+
+  // 顶部徽标
+  ctx.fillStyle = cinnabar
+  ctx.font = `bold 24px ${FONT}`
+  ctx.fillText('西 游 妖 怪 鉴 定 局', W / 2, 108)
+  ctx.fillStyle = gold
+  ctx.font = `22px ${FONT}`
+  ctx.fillText('· 妖 气 鉴 定 书 ·', W / 2, 146)
+  ctx.strokeStyle = 'rgba(201,162,39,.7)'
+  ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(W / 2 - 150, 168); ctx.lineTo(W / 2 + 150, 168); ctx.stroke()
+
+  // 头像圆盘
+  const cx = W / 2
+  const cy = 340
+  const r = 132
+  ctx.save()
+  ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI * 2); ctx.clip()
+  const sealBg = ctx.createRadialGradient(cx, cy, 20, cx, cy, r + 10)
+  sealBg.addColorStop(0, 'rgba(201,162,39,.22)')
+  sealBg.addColorStop(1, 'rgba(193,39,45,.10)')
+  ctx.fillStyle = sealBg
+  ctx.fillRect(cx - r - 12, cy - r - 12, (r + 12) * 2, (r + 12) * 2)
+  if (avatar) ctx.drawImage(avatar, cx - r, cy - r, r * 2, r * 2)
+  ctx.restore()
+  ctx.strokeStyle = gold
+  ctx.lineWidth = 5
+  ctx.beginPath(); ctx.arc(cx, cy, r + 8, 0, Math.PI * 2); ctx.stroke()
+  ctx.strokeStyle = 'rgba(193,39,45,.55)'
+  ctx.lineWidth = 2
+  ctx.beginPath(); ctx.arc(cx, cy, r + 18, 0, Math.PI * 2); ctx.stroke()
+
+  // 名字 / 称号
+  ctx.fillStyle = cinnabarDeep
+  ctx.font = `bold 54px ${FONT}`
+  ctx.fillText(res.name, W / 2, 552)
+  ctx.fillStyle = gold
+  ctx.font = `bold 26px ${FONT}`
+  ctx.fillText('「' + res.title + '」', W / 2, 600)
+
+  // tagline
+  ctx.fillStyle = inkSoft
+  ctx.font = `26px ${FONT}`
+  let y = 660
+  y += wrapText(ctx, res.tagline, W / 2, y, W - 150, 40, 2)
+
+  // 关键词标签
+  ctx.font = `24px ${FONT}`
+  const tags = res.keywords.slice(0, 5)
+  const tagW = tags.map((t) => ctx.measureText(t).width + 40)
+  const totalW = tagW.reduce((a, b) => a + b, 0) + (tags.length - 1) * 16
+  let tx = W / 2 - totalW / 2
+  tags.forEach((t, i) => {
+    ctx.fillStyle = 'rgba(201,162,39,.16)'
+    roundRect(ctx, tx, y + 14, tagW[i], 44, 22)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(201,162,39,.8)'
+    ctx.lineWidth = 1.5
+    roundRect(ctx, tx, y + 14, tagW[i], 44, 22)
+    ctx.stroke()
+    ctx.fillStyle = cinnabarDeep
+    ctx.textAlign = 'center'
+    ctx.fillText(t, tx + tagW[i] / 2, y + 44)
+    tx += tagW[i] + 16
+  })
+  ctx.textAlign = 'center'
+  y += 78
+
+  // 分隔线
+  ctx.strokeStyle = 'rgba(201,162,39,.55)'
+  ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(90, y); ctx.lineTo(W - 90, y); ctx.stroke()
+  y += 46
+
+  // 妖力解读
+  ctx.fillStyle = cinnabar
+  ctx.font = `bold 26px ${FONT}`
+  ctx.fillText('◇ 妖 力 解 读', W / 2, y)
+  y += 42
+  ctx.fillStyle = ink
+  ctx.font = `24px ${FONT}`
+  y += wrapText(ctx, res.analysis, W / 2, y, W - 150, 38, 10)
+  y += 18
+
+  // 自白（按实际行数自适应框高，避免文字溢出）
+  ctx.font = `24px ${FONT}`
+  const confMaxW = W - 200
+  const confChars = Array.from(res.confession)
+  let confLine = ''
+  let confRows = 0
+  for (const ch of confChars) {
+    if (ctx.measureText(confLine + ch).width > confMaxW && confLine) {
+      confRows++
+      confLine = ch
+    } else {
+      confLine += ch
+    }
+  }
+  if (confLine) confRows++
+  confRows = Math.min(confRows, 3)
+  const confBoxH = confRows * 34 + 30
+  ctx.fillStyle = 'rgba(193,39,45,.06)'
+  roundRect(ctx, 72, y - 4, W - 144, confBoxH, 14)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(193,39,45,.3)'
+  ctx.lineWidth = 1.5
+  roundRect(ctx, 72, y - 4, W - 144, confBoxH, 14)
+  ctx.stroke()
+  ctx.fillStyle = cinnabarDeep
+  wrapText(ctx, res.confession, W / 2, y + 30, confMaxW, 34, confRows)
+  y += confBoxH + 18
+
+  // 出没地
+  ctx.fillStyle = inkSoft
+  ctx.font = `23px ${FONT}`
+  y += wrapText(ctx, '📍 现代出没地：' + res.habitat, W / 2, y, W - 140, 34, 3)
+  y += 20
+
+  // 底部分享语
+  ctx.strokeStyle = 'rgba(201,162,39,.55)'
+  ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(110, y); ctx.lineTo(W - 110, y); ctx.stroke()
+  ctx.fillStyle = cinnabarDeep
+  ctx.font = `bold 26px ${FONT}`
+  ctx.fillText('我在「妖怪鉴定局」测出自己是 ' + res.name, W / 2, y + 48)
+  ctx.fillStyle = inkSoft
+  ctx.font = `22px ${FONT}`
+  ctx.fillText(testData.shareTagline, W / 2, y + 88)
+
+  return canvas
+}
+
+function triggerDownload(dataUrl: string, filename: string) {
+  const a = document.createElement('a')
+  a.href = dataUrl
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+async function share() {
+  if (shareBusy.value) return
+  shareBusy.value = true
+  try {
+    const canvas = await buildPoster()
+    const dataUrl = canvas.toDataURL('image/png')
+    sharePreviewUrl.value = dataUrl
+    shareOpen.value = true
+    triggerDownload(dataUrl, `妖怪鉴定-${result.value.name}.png`)
+  } catch (err) {
+    console.error('海报生成失败', err)
+    // 降级：复制文字
+    const text = '我在「妖怪特质鉴定局」测出自己是：' + result.value.name + '！' + testData.shareTagline
+    try {
+      await navigator.clipboard.writeText(text)
+      window.alert('海报生成失败，鉴定结果已复制，快去昭告天下！')
+    } catch {
+      window.prompt('复制这段话分享给好友：', text)
+    }
+  } finally {
+    shareBusy.value = false
+  }
+}
+
+function closeShare() {
+  shareOpen.value = false
 }
 
 onMounted(() => {
@@ -336,7 +603,7 @@ onUnmounted(() => {
         <div class="res-habitat">📍 现代出没地：{{ result.habitat }}</div>
         <div class="res-share-tip">{{ testData.shareTagline }}</div>
         <div class="res-actions">
-          <button class="btn" id="shareBtn" @click="share">昭告天下</button>
+          <button class="btn" id="shareBtn" :disabled="shareBusy" @click="share">{{ shareBusy ? '海报生成中…' : '昭告天下' }}</button>
           <button class="btn ghost" id="retryBtn" @click="startQuiz">再验一次</button>
           <button class="btn ghost" id="resultAtlasBtn" @click="openAtlas">翻看图鉴</button>
         </div>
@@ -386,6 +653,21 @@ onUnmounted(() => {
         <div class="res-section"><h4>◇ 妖 力 解 读</h4><p>{{ detail.analysis }}</p></div>
         <div class="res-confession">{{ detail.confession }}</div>
         <div class="res-habitat">📍 现代出没地：{{ detail.habitat }}</div>
+      </div>
+    </div>
+
+    <!-- 分享海报弹层 -->
+    <div v-if="shareOpen" class="share-mask" id="shareMask" @click.self="closeShare">
+      <div class="share-card">
+        <div class="share-title">妖怪名片已生成</div>
+        <p class="share-desc">已自动下载 PNG · 手机可长按图片保存</p>
+        <div class="share-img-wrap">
+          <img :src="sharePreviewUrl" alt="妖怪鉴定分享海报">
+        </div>
+        <div class="share-actions">
+          <a class="btn" :href="sharePreviewUrl" :download="`妖怪鉴定-${result.name}.png`">重新下载</a>
+          <button class="btn ghost" @click="closeShare">收下名片</button>
+        </div>
       </div>
     </div>
 
@@ -491,6 +773,9 @@ body.xiyouji-body::after {
   transform: translateY(24px);
   transition: opacity .55s ease, transform .55s ease, visibility .55s;
 }
+/* 结果页内容较高，允许纵向滚动（手机上内容会超出一屏） */
+#result { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: 32px; padding-bottom: 32px }
+#result > * { margin: 0 auto; flex-shrink: 0 }
 .screen.active { opacity: 1; visibility: visible; transform: translateY(0) }
 /* 装饰边框 */
 .frame { position: relative; max-width: 720px; width: 100% }
@@ -651,6 +936,16 @@ body.xiyouji-body::after {
 .res-seal.qfig-seal img { width: 100%; height: 100%; object-fit: contain }
 .atlas-item .ai-img { width: 96px; height: 96px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 3px 5px rgba(43,38,32,.12)) }
 .ma-detail .detail-img { width: 130px; height: 130px; object-fit: contain; display: block; margin: 0 auto }
+/* ===== 分享海报弹层 ===== */
+.share-mask { position: fixed; inset: 0; z-index: 90; background: rgba(43,38,32,.72); display: flex; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); animation: fadeUp .3s ease both }
+.share-card { width: 100%; max-width: 400px; max-height: 92vh; display: flex; flex-direction: column; align-items: center; background: var(--card); border: 1px solid var(--gold); border-radius: 20px; box-shadow: var(--shadow); padding: 22px 20px 20px; text-align: center }
+.share-title { font-size: 20px; font-weight: 800; color: var(--cinnabar-deep); letter-spacing: 2px }
+.share-desc { font-size: 12px; color: var(--ink-soft); margin: 6px 0 14px; line-height: 1.6 }
+.share-img-wrap { width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; background: var(--paper); border: 1px solid rgba(201,162,39,.5) }
+.share-img-wrap img { display: block; width: 100%; height: auto }
+.share-actions { display: flex; gap: 12px; margin-top: 16px; width: 100%; justify-content: center; flex-wrap: wrap }
+.share-actions .btn { margin-top: 0; font-size: 14px; padding: 11px 22px; text-decoration: none; display: inline-block; line-height: 1.4 }
+.btn:disabled { opacity: .6; cursor: wait; animation: none }
 /* ===== 妖气验证码弹层 ===== */
 .cap-mask { position: fixed; inset: 0; z-index: 80; background: rgba(43,38,32,.62); display: flex; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(4px) }
 .cap-mask.show { animation: fadeUp .3s ease both }

@@ -993,3 +993,16 @@ const imageModules = import.meta.glob<string>('./assets/*.svg', {
 export function monsterImage(code: string): string {
   return imageModules[`./assets/monster-${code}.svg`] ?? ''
 }
+
+// 海报导出用：SVG 内容为内联 webp，直接取出 data URL，避免 SVG 作为图片绘制到 Canvas 时污染画布
+const imageRawModules = import.meta.glob<string>('./assets/*.svg', {
+  eager: true,
+  query: '?raw',
+  import: 'default',
+})
+
+export function monsterAvatarUrl(code: string): string {
+  const raw = imageRawModules[`./assets/monster-${code}.svg`] ?? ''
+  const match = raw.match(/data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+/)
+  return match ? match[0] : monsterImage(code)
+}
