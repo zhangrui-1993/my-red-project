@@ -1,0 +1,94 @@
+/**
+ * 趣味测试系列 · 全局设计 Token
+ * 视觉方向：柔雾奶油纸 × 情绪色块（温柔 / 松弛 / 自嘲 / 治愈 / 无压力）
+ * 品牌主张：不定义你，只陪你笑一笑。
+ *
+ * 说明：全局只放「与主题无关」的基础 token；
+ * 每款的差异化主色由 ProductShowcase 根节点上的 data-theme 属性注入 CSS 变量。
+ */
+
+:root {
+  /* 基础色 · 奶油纸 + 柔雾 */
+  --ft-cream: #fffbf5; /* 页面底色 */
+  --ft-paper: #ffffff; /* 卡片纸面 */
+  --ft-ink: #3a3348; /* 主文字 */
+  --ft-ink-soft: #6f6680; /* 次级文字 */
+  --ft-muted: #a49bab; /* 辅助/脚注 */
+  --ft-line: #efe9e2; /* 描边/分隔线 */
+  --ft-soft: #faf6f0; /* 浅底块 */
+
+  /* 品牌色（系列统一识别色） */
+  --ft-brand: #8a7bc4;
+  --ft-brand-deep: #6f5fae;
+  --ft-brand-soft: #f1edfb;
+
+  /* 圆角 */
+  --ft-radius-sm: 10px;
+  --ft-radius: 18px;
+  --ft-radius-lg: 26px;
+  --ft-radius-pill: 999px;
+
+  /* 阴影：柔雾感，低透明度、大扩散 */
+  --ft-shadow-sm: 0 4px 16px rgba(58, 51, 72, 0.05);
+  --ft-shadow: 0 12px 36px rgba(58, 51, 72, 0.08);
+  --ft-shadow-lg: 0 20px 60px rgba(58, 51, 72, 0.1);
+
+  /* 间距 */
+  --ft-gap-xs: 6px;
+  --ft-gap-sm: 10px;
+  --ft-gap: 16px;
+  --ft-gap-lg: 24px;
+  --ft-gap-xl: 36px;
+
+  /* 字体栈：中文优先 */
+  --ft-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+
+  /* 主题变量默认值（会被 data-theme 覆盖） */
+  --ft-theme-main: var(--ft-brand);
+  --ft-theme-deep: var(--ft-brand-deep);
+  --ft-theme-soft: var(--ft-brand-soft);
+  --ft-theme-grad: linear-gradient(135deg, #a99be0, #8a7bc4);
+}
+
+/* ---------- 5 款差异化用色 ---------- */
+
+/* 1. 恋爱脑指数 · 恋爱粉 / 心跳雾 */
+[data-theme='lovebrain'] {
+  --ft-theme-main: #ee7fa2;
+  --ft-theme-deep: #cf527b;
+  --ft-theme-soft: #fff0f5;
+  --ft-theme-grad: linear-gradient(135deg, #f9b3c9 0%, #ee7fa2 55%, #e5678f 100%);
+}
+
+/* 2. 打工人职场人格 · 雾蓝 / 通勤静物 */
+[data-theme='workplace'] {
+  --ft-theme-main: #6e97c4;
+  --ft-theme-deep: #3f7099;
+  --ft-theme-soft: #eef5fc;
+  --ft-theme-grad: linear-gradient(135deg, #a8c9e6 0%, #6e97c4 55%, #5b83b1 100%);
+}
+
+/* 3. 社交电量 · 青柠 / 电量格 */
+[data-theme='socialbattery'] {
+  --ft-theme-main: #6bb896;
+  --ft-theme-deep: #3f8e6a;
+  --ft-theme-soft: #eef9f3;
+  --ft-theme-grad: linear-gradient(135deg, #a6dec3 0%, #6bb896 55%, #4fa581 100%);
+}
+
+/* 4. 最近的内耗等级 · 薰衣草 / 脑内毛线 */
+[data-theme='innerfriction'] {
+  --ft-theme-main: #a48bd6;
+  --ft-theme-deep: #7457ad;
+  --ft-theme-soft: #f4f0fc;
+  --ft-theme-grad: linear-gradient(135deg, #cbbaea 0%, #a48bd6 55%, #8f70c5 100%);
+}
+
+/* 5. 2026 关键词 · 暖橘 / 新年暖光 */
+[data-theme='yearkeyword'] {
+  --ft-theme-main: #eda169;
+  --ft-theme-deep: #c47436;
+  --ft-theme-soft: #fff5ec;
+  --ft-theme-grad: linear-gradient(135deg, #f8c89a 0%, #eda169 55%, #e2884a 100%);
+}

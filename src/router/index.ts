@@ -43,8 +43,50 @@ const router = createRouter({
       meta: { title: '你是甄嬛传里的谁' },
       component: () => import('@/views/zhenhuanzhuan/ZhenhuanQuiz.vue'),
     },
-    // 独立运行时，根路径直接进入测试；若并入已有站点，删掉这条重定向即可
-    { path: '/', redirect: '/' },
+    {
+      path: '/lianainao-test',
+      meta: { title: '恋爱脑程度测试' },
+      component: () => import('@/views/lianainao/lianainao.vue'),
+    },
+    // 5 款引流款 · 上架素材展示（情绪板 + 标题钩子）
+    {
+      path: '/fun-tests',
+      name: 'fun-tests-hub',
+      meta: { title: '5 款引流款 · 上架素材' },
+      component: () => import('@/views/FunTestsHub.vue'),
+    },
+    {
+      path: '/fun-tests/lovebrain',
+      name: 'lovebrain',
+      meta: { title: '恋爱脑指数 · 上架素材' },
+      component: () => import('@/views/lovebrain/index.vue'),
+    },
+    {
+      path: '/fun-tests/workplace',
+      name: 'workplace',
+      meta: { title: '打工人职场人格 · 上架素材' },
+      component: () => import('@/views/workplace/index.vue'),
+    },
+    {
+      path: '/fun-tests/socialbattery',
+      name: 'socialbattery',
+      meta: { title: '社交电量 · 上架素材' },
+      component: () => import('@/views/socialbattery/index.vue'),
+    },
+    {
+      path: '/fun-tests/innerfriction',
+      name: 'innerfriction',
+      meta: { title: '最近的内耗等级 · 上架素材' },
+      component: () => import('@/views/innerfriction/index.vue'),
+    },
+    {
+      path: '/fun-tests/yearkeyword',
+      name: 'yearkeyword',
+      meta: { title: '2026 关键词 · 上架素材' },
+      component: () => import('@/views/yearkeyword/index.vue'),
+    },
+    // 独立运行时，根路径进入上架素材总览；若并入已有站点，删掉这条重定向即可
+    { path: '/', redirect: '/fun-tests' },
   ],
   scrollBehavior() {
     return { top: 0, behavior: 'smooth' }
