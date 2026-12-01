@@ -54,6 +54,12 @@ const router = createRouter({
       meta: { title: '聊天终结者指数' },
       component: () => import('@/views/chatender/index.vue'),
     },
+    {
+      path: '/fun-tests/danvzhu',
+      name: 'danvzhu',
+      meta: { title: '大女主之路 · 古代奇女子人格测试' },
+      component: () => import('@/views/danvzhu/index.vue'),
+    },
     // 5 款引流款 · 上架素材展示（情绪板 + 标题钩子）
     {
       path: '/fun-tests',
