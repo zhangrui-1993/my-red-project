@@ -48,11 +48,17 @@ const router = createRouter({
       meta: { title: '恋爱脑程度测试' },
       component: () => import('@/views/lianainao/lianainao.vue'),
     },
+    {
+      path: '/chatender-test',
+      name: 'chatender',
+      meta: { title: '聊天终结者指数' },
+      component: () => import('@/views/chatender/index.vue'),
+    },
     // 5 款引流款 · 上架素材展示（情绪板 + 标题钩子）
     {
       path: '/fun-tests',
       name: 'fun-tests-hub',
-      meta: { title: '5 款引流款 · 上架素材' },
+      meta: { title: '6 款引流款 · 上架素材' },
       component: () => import('@/views/FunTestsHub.vue'),
     },
     {

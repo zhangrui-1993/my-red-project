@@ -5,10 +5,11 @@ import { config as workplace } from './workplace/data'
 import { config as socialbattery } from './socialbattery/data'
 import { config as innerfriction } from './innerfriction/data'
 import { config as yearkeyword } from './yearkeyword/data'
+import { config as chatender } from './chatender/data'
 import type { ProductConfig } from '@/types/funtest'
 
 const { Title, Paragraph } = Typography
-const products: ProductConfig[] = [lovebrain, workplace, socialbattery, innerfriction, yearkeyword]
+const products: ProductConfig[] = [lovebrain, workplace, socialbattery, innerfriction, yearkeyword, chatender]
 
 const antdTheme = {
   token: {
@@ -27,7 +28,7 @@ const antdTheme = {
       <main class="hub-wrap">
         <header class="hub-head">
           <div class="hub-brand"><i></i>趣味测试研究所</div>
-          <Title :level="1" class="hub-title">5 款引流款 · 上架素材</Title>
+          <Title :level="1" class="hub-title">6 款引流款 · 上架素材</Title>
           <Paragraph class="hub-lead">不定义你，只陪你笑一笑。选一款查看它的标题、钩子、档位与情绪板。</Paragraph>
         </header>
 
@@ -47,8 +48,8 @@ const antdTheme = {
                 <Tag v-for="topic in p.topics.slice(0, 3)" :key="topic" class="hub-tag">{{ topic }}</Tag>
               </div>
             </div>
-            <router-link :to="{ name: p.id }">
-              <Button type="primary">查看</Button>
+            <router-link :to="{ name: p.id }" class="hub-link">
+              <Button type="primary" class="hub-btn">查看</Button>
             </router-link>
           </div>
         </Card>
@@ -104,12 +105,24 @@ const antdTheme = {
   border-radius: var(--ft-radius-lg) !important;
   box-shadow: var(--ft-shadow);
   border-left: 4px solid var(--hub-main) !important;
+  transition: transform .2s ease, box-shadow .24s ease, background .2s ease;
+  cursor: pointer;
 }
+.hub-card:hover {
+  transform: translateY(-3px);
+  background: var(--hub-soft);
+  box-shadow: 0 14px 32px rgba(74, 86, 168, .18);
+}
+.hub-card:active { transform: translateY(-1px) scale(.995); }
 .hub-card-body {
   display: flex;
   align-items: center;
   gap: 14px;
 }
+.hub-link { flex: 0 0 auto; }
+.hub-btn { transition: transform .16s ease, box-shadow .2s ease; }
+.hub-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(74, 86, 168, .3); }
+.hub-btn:active { transform: scale(.96); }
 .hub-index {
   flex: 0 0 auto;
   color: var(--hub-main);
