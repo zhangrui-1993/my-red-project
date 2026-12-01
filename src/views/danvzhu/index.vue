@@ -9,7 +9,7 @@ import {
   LOAD_STEPS,
   PAGE,
   QUESTIONS,
-  WOMEN,
+  // WOMEN,
 } from './data'
 import { buildShareText, calcResult } from './scoring'
 import type { TestResult, TestStep } from './types'
