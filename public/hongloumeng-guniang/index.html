@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>测一下你是红楼梦里的哪位姑娘？</title>
+<style>
+/* ===== 主题：绛紫胭脂色。导出时进度条/环形图均使用字面量颜色 ===== */
+:root{
+  --main:#A27493; --deep:#6E4565; --soft:#F8EEF4;
+  --grad:linear-gradient(135deg,#E9CBD9 0%,#B98AA5 55%,#7D5475 100%);
+  --ink:#3B2B39; --muted:#8A7488;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  background:#FBF7F9;color:var(--ink);
+  min-height:100vh;min-height:100dvh;
+  background-image:radial-gradient(circle at 12% 8%,rgba(185,138,165,.12),transparent 32%),
+                   radial-gradient(circle at 88% 72%,rgba(162,116,147,.10),transparent 34%);
+}
+#page{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;
+  padding:0 16px calc(28px + env(safe-area-inset-bottom));overflow:clip;position:relative}
+.screen{display:none;min-height:100vh;min-height:100dvh}
+.screen.active{display:block}
+
+/* 封面 */
+.cover{padding-top:max(28px,env(safe-area-inset-top));text-align:center}
+.cover .eyebrow{display:inline-block;padding:6px 14px;border-radius:20px;background:var(--soft);
+  color:var(--deep);font-size:12px;letter-spacing:1px;font-weight:600}
+.cover h1{font-size:32px;line-height:1.32;margin:20px 0 10px;color:var(--deep);font-weight:800}
+.cover h1 em{font-style:normal;color:#C05677;position:relative;white-space:nowrap}
+.cover h1 em::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:5px;border-radius:5px;
+  background:#F5D9A7;opacity:.9;z-index:-1}
+.cover .sub{font-size:15px;color:var(--muted);line-height:1.7;margin:0 auto 18px;max-width:340px}
+.cover .titles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:18px 0}
+.cover .titles span{background:#fff;border:1px solid #EBDCE7;border-radius:14px;padding:8px 12px;
+  font-size:13px;color:var(--deep);box-shadow:0 4px 14px rgba(110,69,101,.06)}
+.hero-emoji{font-size:64px;margin:8px 0 4px}
+.btn{display:block;width:100%;border:none;border-radius:16px;background:var(--grad);color:#fff;
+  font-size:17px;font-weight:700;padding:16px;cursor:pointer;box-shadow:0 8px 22px rgba(125,84,117,.26);
+  margin-top:14px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff;color:var(--deep);border:1px solid #E7D6E2;box-shadow:none}
+.note{font-size:11px;color:#A891A2;margin-top:14px;line-height:1.6}
+
+/* 顶部吸顶进度区 */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(251,247,249,.97);
+  padding-top:max(8px,env(safe-area-inset-top));padding-bottom:8px;margin-bottom:8px}
+.topbar .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.topbar .row b{color:var(--deep);font-size:15px}
+.track{height:8px;background:#F0E6EE;border-radius:8px;overflow:hidden;margin:8px 0}
+.fill{height:100%;width:0;background:#A27493;border-radius:8px;transition:width .3s ease}
+.chips{display:flex;gap:6px}
+.chip{flex:1;text-align:center;font-size:11px;padding:5px 2px;border-radius:10px;
+  background:#F0E6EE;color:#9A8095}
+.chip.active{background:#A27493;color:#fff;font-weight:700}
+.chip.done{background:#E0C6D6;color:#6E4565}
+
+/* 答题 */
+.q-head{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px}
+.q-icon{font-size:30px}
+.q-scene{font-size:11px;color:var(--deep);background:var(--soft);padding:3px 9px;border-radius:10px;display:inline-block}
+.q-text{font-size:20px;font-weight:700;line-height:1.45;margin:8px 0 4px}
+.q-lead{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.6}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{background:#fff;border:1.5px solid #EBDCE7;border-radius:14px;padding:12px 14px;cursor:pointer;
+  transition:all .18s;min-height:56px}
+.opt:active{transform:scale(.99)}
+.opt.sel{border-color:#A27493;background:#FBF1F7;box-shadow:0 4px 14px rgba(162,116,147,.16)}
+.opt .label{font-size:15px;font-weight:600;line-height:1.45}
+.opt .hint{font-size:12px;color:var(--muted);margin-top:4px}
+.opt .tick{float:right;color:#A27493;opacity:0;font-weight:800}
+.opt.sel .tick{opacity:1}
+.quip{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  width:calc(100% - 48px);max-width:440px;background:var(--deep);color:#fff;border-radius:16px;
+  padding:14px 16px;font-size:14px;line-height:1.5;opacity:0;pointer-events:none;transition:all .22s;z-index:50;
+  box-shadow:0 10px 30px rgba(70,35,65,.35)}
+.quip.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.quip .tap{display:block;font-size:11px;opacity:.7;margin-top:6px}
+
+/* 计算页 */
+.calc{padding-top:max(60px,env(safe-area-inset-top));text-align:center}
+.calc .spinner{width:66px;height:66px;border-radius:50%;border:6px solid #EEE0EA;border-top-color:#A27493;
+  animation:spin 1s linear infinite;margin:0 auto 22px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.calc h2{font-size:22px;margin:0 0 10px}
+.calc .quote{font-size:14px;color:var(--muted);min-height:22px;line-height:1.6}
+.calc .steps{text-align:left;max-width:320px;margin:26px auto 0;font-size:13px;color:var(--deep)}
+.calc .steps div{padding:8px 0;border-bottom:1px dashed #E7D6E2}
+
+/* 结果页 */
+.res-head{text-align:center;padding-top:max(20px,env(safe-area-inset-top))}
+.ring-wrap{position:relative;width:150px;height:150px;margin:0 auto}
+.ring-wrap svg{width:150px;height:150px;transform:rotate(-90deg)}
+.ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-num b{font-size:40px;color:var(--deep);line-height:1}
+.ring-num small{font-size:11px;color:var(--muted);margin-top:4px}
+.res-name{font-size:26px;font-weight:800;margin:14px 0 4px}
+.res-sign{font-size:13px;color:var(--deep);font-style:italic;margin:0 0 18px;line-height:1.6}
+.block{background:#fff;border:1px solid #EFE3EC;border-radius:16px;padding:16px;margin-bottom:12px;
+  box-shadow:0 4px 16px rgba(110,69,101,.05)}
+.block h3{font-size:15px;margin:0 0 10px;color:var(--deep);display:flex;align-items:center;gap:7px}
+.block h3::before{content:'';width:4px;height:15px;background:#A27493;border-radius:3px}
+.block p{font-size:14px;line-height:1.7;margin:0 0 8px}
+.block p:last-child{margin-bottom:0}
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0 2px;font-size:13px}
+.bar-row .bar{flex:1;height:10px;background:#F0E6EE;border-radius:8px;overflow:hidden}
+.bar-row .bar i{display:block;height:100%;background:#A27493;border-radius:8px}
+.bar-row span{width:56px;color:var(--muted)}
+.dim-note{font-size:12px;color:var(--muted);margin:0 0 8px 66px;line-height:1.5}
+.scene-item{background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px;line-height:1.6}
+.tip{display:flex;gap:8px;font-size:13px;line-height:1.6;margin:6px 0}
+.tip b{color:#A27493;white-space:nowrap}
+.share-text{background:#FBF7F9;border-radius:12px;padding:12px;font-size:13px;line-height:1.7;white-space:pre-wrap;color:#5A4357}
+.result-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.result-actions .btn{margin-top:0}
+
+/* 导出态：关掉阴影/滤镜/动画，保留背景装饰 */
+.exporting *{animation:none!important;box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important}
+.exporting .result-actions{display:none!important}
+.exporting #page{background:linear-gradient(135deg,#FBF7F9,#FBF7F9)!important}
+/* 导出预览弹层：预览面板拦截下载时也能看到并保存 */
+.res-export-modal{position:fixed;inset:0;z-index:100;background:rgba(38,22,35,.72);display:none;align-items:center;justify-content:center;padding:20px}
+.res-export-modal.show{display:flex}
+.res-export-modal .box{background:#fff;border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+.res-export-modal h3{margin:0 0 10px;font-size:16px;color:var(--deep)}
+.res-export-modal img{width:100%;max-width:250px;border-radius:10px;display:block;margin:0 auto 12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.res-export-modal .hint{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.6}
+.res-export-modal .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.res-export-modal .btn{margin:0}
+
+@media (max-height:720px){
+  .cover{padding-top:max(14px,env(safe-area-inset-top))}
+  .cover h1{font-size:27px;margin:12px 0 6px}
+  .hero-emoji{font-size:46px}
+  .q-text{font-size:18px;margin:6px 0 2px}
+  .q-lead{margin-bottom:8px}
+  .opt{padding:9px 12px;min-height:48px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .topbar{margin-bottom:4px}
+  .q-head{margin:6px 0 2px}
+}
+@media (max-width:360px){
+  #page{padding-left:12px;padding-right:12px}
+  .cover h1{font-size:25px}
+  .opt{padding:9px 10px}
+  .opt .label{font-size:14px}
+}
+</style>
+</head>
+<body>
+<div id="page">
+  <!-- ============ 封面 ============ -->
+  <section id="cover" class="screen cover active">
+    <div class="eyebrow" id="coverEyebrow">大观园人格小测</div>
+    <div class="hero-emoji">🌸</div>
+    <h1 id="coverH1">测一下你是红楼梦里的哪位姑娘？</h1>
+    <p class="sub" id="coverSub"></p>
+    <div class="titles" id="coverTitles"></div>
+    <p class="sub" style="font-size:13px" id="coverHook"></p>
+    <button class="btn" onclick="go('quiz')">开始测试 · 16 题见分晓</button>
+    <p class="note">娱乐向趣味测试，结果仅供参考，不构成心理诊断</p>
+  </section>
+
+  <!-- ============ 答题 ============ -->
+  <section id="quiz" class="screen">
+    <div class="topbar">
+      <div class="row"><span>第 <b id="qNum">1</b> / <span id="qTotal">16</span> 题</span><span id="dimName">维度</span></div>
+      <div class="track"><div class="fill" id="progress"></div></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="q-head"><div class="q-icon" id="qIcon">🎯</div><div><span class="q-scene" id="qScene">场景</span></div></div>
+    <div class="q-text" id="qText">题目</div>
+    <p class="q-lead" id="qLead">情境</p>
+    <div class="opts" id="opts"></div>
+    <p class="note">凭第一直觉选，选完看看你的即时反应 👇</p>
+  </section>
+
+  <!-- ============ 计算 ============ -->
+  <section id="calc" class="screen calc">
+    <div class="spinner"></div>
+    <h2>正在翻开你的大观园命册…</h2>
+    <p class="quote" id="calcQuote"></p>
+    <div class="steps" id="calcSteps"></div>
+  </section>
+
+  <!-- ============ 结果 ============ -->
+  <section id="result" class="screen">
+    <div class="res-head">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#F0E6EE" stroke-width="10" style="stroke:#F0E6EE;stroke-width:10"></circle>
+          <circle id="ringFill" cx="60" cy="60" r="52" fill="none" stroke="#A27493" stroke-width="10" style="stroke:#A27493;stroke-width:10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle>
+        </svg>
+        <div class="ring-num"><b id="resScore">0</b><small>专属指数</small></div>
+      </div>
+      <div class="res-name" id="resName">档位名</div>
+      <p class="res-sign" id="resSign">人设签名</p>
+    </div>
+    <div class="block"><h3>你的气质解读</h3><p id="resDesc"></p></div>
+    <div class="block"><h3>四维气质拆解</h3><div id="resDims"></div></div>
+    <div class="block"><h3>一句话诊断</h3><p id="resDiag"></p></div>
+    <div class="block"><h3>名场面回放</h3><div id="resScenes"></div></div>
+    <div class="block"><h3>队友视角</h3><p id="resTeammate"></p></div>
+    <div class="block"><h3>给你的一小步建议</h3><div id="resTips"></div></div>
+    <div class="block"><h3>分享全文（可直接复制）</h3><div class="share-text" id="shareText"></div></div>
+    <div class="result-actions">
+      <button class="btn" id="exportBtn" onclick="exportPng()">导出全页图片分享</button>
+      <button class="btn ghost" onclick="copyShare()">复制结果文案</button>
+      <button class="btn ghost" onclick="restart()">再测一次</button>
+      <p class="note">娱乐向趣味测试，结果仅供参考，不构成心理诊断</p>
+    </div>
+  </section>
+</div>
+
+<div class="quip" id="quip" onclick="nextQuestion()"><span id="quipText"></span><span class="tap">点此跳过 →</span></div>
+
+<div class="res-export-modal" id="resExportModal">
+  <div class="box">
+    <h3 id="resExportTitle">已生成结果长图</h3>
+    <img id="resExportImg" alt="导出的结果长图">
+    <p class="hint">已生成完整结果图。若浏览器拦截自动下载，请长按图片保存，或点下方「下载 PNG」。</p>
+    <div class="acts"><a class="btn" id="resExportLink" download="result.png">下载 PNG</a>
+      <button class="btn ghost" onclick="document.getElementById('resExportModal').classList.remove('show')">关闭</button></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   DATA：全部页面文案集中在此，迭代时只改这里
+   16 题 = 4 维度 × 4 题；5 档人设结构一致
+   ========================================================= */
+const DATA = {
+  id:'hongloumeng-guniang',
+  title:'测一下你是红楼梦里的哪位姑娘？',
+  theme:{main:'#A27493',deep:'#6E4565',soft:'#F8EEF4',grad:'linear-gradient(135deg,#E9CBD9 0%,#B98AA5 55%,#7D5475 100%)'},
+  cover:{eyebrow:'大观园人格小测 · 16 题',text:'测一下你是红楼梦里的<em>哪位姑娘</em>？',
+    highlight:'哪位姑娘',titles:['16 道大观园情境题','5 位姑娘人设','四维气质拆解','一键导出结果图']},
+  subtitle:'从海棠诗社到曲终人散，看看你的气质像哪位姑娘。',
+  hook:'有人说：选什么不重要，第一反应才最像你。',
+  commentHook:'评论区报上你的档位，看看大观园里谁和你同款。',
+  conversion:'把结果页导成图片，发给姐妹一起对号入座。',
+  topics:['#红楼梦','#趣味测试','#大观园','#红楼姑娘','#人格测试','#娱乐向测试'],
+  dimensions:[
+    {name:'灵气',icon:'✨',desc:'才情与感知力'},
+    {name:'暖意',icon:'🕯️',desc:'体恤与分寸感'},
+    {name:'骨气',icon:'🪷',desc:'主见与边界感'},
+    {name:'静气',icon:'🌙',desc:'从容与通透度'},
+  ],
+  questions:[
+    {scene:'海棠诗社',icon:'🌸',lead:'探春贴出帖子，题目是「咏白海棠」，限一个韵。',text:'轮到你交卷，你会？',options:[
+      {label:'先搁着，等别人写完再看看',hint:'怕写得不好被笑',quip:'草稿纸上只有一朵小小的省略号',score:1},
+      {label:'套个稳妥的句子，不出错就行',hint:'安全过关最要紧',quip:'稳妥是稳妥，就是没记住是哪句',score:2},
+      {label:'想一会儿，写一句自己真喜欢的',hint:'慢一点也要真',quip:'这句有你的气息，旁人认得出',score:3},
+      {label:'提笔就来，还顺手改了韵脚',hint:'才情压不住',quip:'满纸都是灵气，社长想抢你的稿',score:4},
+    ]},
+    {scene:'沁芳亭落花',icon:'🌺',lead:'一阵风把桃花吹了一地，大家都说扫了就是。',text:'你看着满地花瓣，会？',options:[
+      {label:'走开，别踩到就好',hint:'少惹麻烦',quip:'你绕得很小心，花也替你松了口气',score:1},
+      {label:'叫丫鬟快扫干净',hint:'照规矩办',quip:'干净是真干净，诗意也是真没了',score:2},
+      {label:'拾几片夹进书里',hint:'留一点颜色',quip:'书页里从此住着一朵春天',score:3},
+      {label:'拿帕子兜起来，找个干净角落葬了',hint:'把心事安放好',quip:'这一兜，兜住了大观园的春天',score:4},
+    ]},
+    {scene:'秋窗夜雨',icon:'🌧️',lead:'窗外雨打芭蕉，屋里只剩一盏灯。',text:'这会儿你最可能做什么？',options:[
+      {label:'早早睡了，雨天使人困',hint:'顺着天意',quip:'你睡得安稳，雨声只落在窗外',score:1},
+      {label:'翻两页旧诗，随手合上',hint:'有点心绪',quip:'书合上了，心思还留在那页',score:2},
+      {label:'给远方的朋友写几个字',hint:'把雨声寄出去',quip:'寥寥数语，比整夜雨水都长',score:3},
+      {label:'边听雨边填一阕词，写到天亮',hint:'与夜色较劲',quip:'灯花落了三回，你还不肯收笔',score:4},
+    ]},
+    {scene:'中秋联诗',icon:'🌕',lead:'中秋夜，凸碧堂前大家排队联句，一句接一句。',text:'轮到你，你会？',options:[
+      {label:'推说困了，躲去廊下',hint:'不愿当众出彩',quip:'月亮很圆，你躲在阴影里也很圆',score:1},
+      {label:'接一句最平安的',hint:'跟着大家的调子',quip:'这句好，好得没人记得住',score:2},
+      {label:'接一句应景又有点新鲜的',hint:'不抢风头也有光',quip:'众人点头：这句是你说的',score:3},
+      {label:'一开口就把全场压住',hint:'不肯随大流',quip:'夜静了，因为大家都屏住呼吸',score:4},
+    ]},
+    {scene:'送宫花',icon:'🌷',lead:'周瑞家的送宫花，最后两枝才轮到你手上。',text:'你会怎么说？',options:[
+      {label:'不说话，接过来放着',hint:'心里有点不是滋味',quip:'花很香，你却闻到了次序',score:1},
+      {label:'低头道谢，转身就忘',hint:'不放在心上',quip:'你大度得连花都轻松了',score:2},
+      {label:'笑说：倒是最后轮到我，正好压轴',hint:'给彼此台阶',quip:'一句话，把尴尬化成了好意',score:3},
+      {label:'笑说：好花该给懂的人，多谢惦记',hint:'体面又真诚',quip:'这话说完，屋里人都舒服了',score:4},
+    ]},
+    {scene:'滴翠亭扑蝶',icon:'🦋',lead:'你正追着蝴蝶跑，无意听见别人的私密话。',text:'第一反应是？',options:[
+      {label:'假装没听见，赶紧走开',hint:'不愿卷入',quip:'蝴蝶飞走了，你也悄悄退了场',score:1},
+      {label:'记住了，谁问都不说',hint:'守住别人的秘密',quip:'你的沉默，比什么都有分寸',score:2},
+      {label:'故意出声提醒，让对方知道有人在',hint:'把伤害挡在前面',quip:'你没说破，却救了一个人',score:3},
+      {label:'岔开话题，笑着把场面带走',hint:'四两拨千斤',quip:'场面被你轻轻一转，谁都没受伤',score:4},
+    ]},
+    {scene:'刘姥姥进园',icon:'🍚',lead:'席间众人拿刘姥姥取笑，气氛有点过了。',text:'你会？',options:[
+      {label:'跟着笑，免得扫兴',hint:'不想破坏气氛',quip:'笑声很热闹，你心里有点空',score:1},
+      {label:'低头喝汤，装作没注意',hint:'不参与也不阻止',quip:'那碗汤，你喝得格外慢',score:2},
+      {label:'悄悄给她递个眼色，少说两句',hint:'悄悄护一下',quip:'你递过去的是眼色，收回来的是善意',score:3},
+      {label:'起身替她圆一句，把话头引开',hint:'当场把人护住',quip:'一桌人安静了一瞬，然后都笑了',score:4},
+    ]},
+    {scene:'送旧手帕',icon:'💌',lead:'朋友受委屈，半夜托人捎来一条旧手帕。',text:'你会怎么回？',options:[
+      {label:'收着，但不回什么',hint:'不知怎么开口',quip:'帕子叠得很整齐，心却乱了',score:1},
+      {label:'回一句：别难过了',hint:'话到嘴边就变轻',quip:'三个字太轻，托不住那么重的心事',score:2},
+      {label:'回一句：我在，想说随时说',hint:'把门留着',quip:'这句话，比十句劝都管用',score:3},
+      {label:'写两句自己的旧事给她看',hint:'用经历换信任',quip:'你把自己的伤口亮出来，她才敢靠近',score:4},
+    ]},
+    {scene:'抄检大观园',icon:'🔍',lead:'有人翻你的匣子，说要查个明白。',text:'你会？',options:[
+      {label:'让他们翻，反正清白',hint:'以退为进',quip:'匣子开了，你的手攥得很紧',score:1},
+      {label:'小声解释两句，怕闹大',hint:'先求息事',quip:'越解释，越像是心虚',score:2},
+      {label:'平静地问：凭的是哪条规矩',hint:'把问题问回去',quip:'一句话，把不合理的规矩照出来了',score:3},
+      {label:'把匣子合上：要看先过我这关',hint:'守住自己的边界',quip:'这一合，合出了你的骨头',score:4},
+    ]},
+    {scene:'中秋家宴',icon:'🏮',lead:'席上有人拿你的性子打趣，说你太倔。',text:'你会？',options:[
+      {label:'低头不接，脸有点热',hint:'被说中了',quip:'你没反驳，耳朵替你红了',score:1},
+      {label:'笑笑带过，装没听清',hint:'不想起冲突',quip:'装没听清，其实一个字都没漏',score:2},
+      {label:'回一句：倔一点，才不容易被糊弄',hint:'承认自己也守住自己',quip:'说得不高，底气很足',score:3},
+      {label:'反问：你觉得我该怎么才对？',hint:'把标准亮出来',quip:'一桌人忽然都很想听你的答案',score:4},
+    ]},
+    {scene:'月钱与体面',icon:'💰',lead:'府里银钱紧张，管事的想把你的月钱压一压。',text:'你会？',options:[
+      {label:'算了，大家都不容易',hint:'先委屈自己',quip:'你替别人省下的，是自己的底气',score:1},
+      {label:'心里不乐意，嘴上还是应了',hint:'不了了之',quip:'应得越快，心里越堵',score:2},
+      {label:'问清楚缘由，据理争一争',hint:'把账算明白',quip:'账算清了，人也就站直了',score:3},
+      {label:'当众把规矩摆出来，一字不让',hint:'该争就争',quip:'你把体面争了回来，也争来了尊重',score:4},
+    ]},
+    {scene:'宝玉挨打',icon:'🩹',lead:'众人都在劝，劝的都是「以后别这样了」。',text:'轮到你，你会说？',options:[
+      {label:'跟着点头，怕说错话',hint:'安全第一',quip:'你点的头，连你自己都没说服',score:1},
+      {label:'递块帕子，什么都不说',hint:'心意先到',quip:'有些安慰，不用出声',score:2},
+      {label:'说一句：你疼不疼，只有你自己知道',hint:'站在他那边',quip:'这一句，比所有大道理都近',score:3},
+      {label:'直言：错不在你，别把大家的错扛身上',hint:'替他把话说出来',quip:'满屋子的劝，只有你说了真话',score:4},
+    ]},
+    {scene:'蘅芜苑无花',icon:'🌿',lead:'你的住处清冷，院里一株花也没有，有人笑你没趣。',text:'你会？',options:[
+      {label:'心里有点慌，想赶紧补点花',hint:'怕被看轻',quip:'你连夜搬来的花，比你先慌了',score:1},
+      {label:'解释说：我只是喜欢清静',hint:'给自己找理由',quip:'解释完，你似乎也信了',score:2},
+      {label:'笑答：无花正好，省心',hint:'不接别人的评价',quip:'一句省心，把清冷住成了自在',score:3},
+      {label:'请他们进院坐坐：清静处才听得见风',hint:'把自己的活法亮出来',quip:'那天之后，没人再说你没趣',score:4},
+    ]},
+    {scene:'闲言碎语',icon:'🍃',lead:'有人在背后议论你，话传到了你耳朵里。',text:'你会？',options:[
+      {label:'反复想，越想越难受',hint:'在心里过一百遍',quip:'那句话被你翻来覆去，磨得锋利',score:1},
+      {label:'追问是谁说的，想讨个说法',hint:'急着求证',quip:'追到最后，最累的是你自己',score:2},
+      {label:'听完就放下：与我无关',hint:'给心留位置',quip:'你放下的不是话，是别人的眼光',score:3},
+      {label:'当面笑笑：说我就说吧，不疼',hint:'举重若轻',quip:'轻飘飘一句，把重量全卸了',score:4},
+    ]},
+    {scene:'婚事与选择',icon:'📜',lead:'家里替你议了一门亲，人人都说好，你心里另有想法。',text:'你会？',options:[
+      {label:'全听家里的，反正大家都说好',hint:'把选择交出去',quip:'你点头很快，心却慢了半拍',score:1},
+      {label:'不说反对，只拖着',hint:'沉默抵抗',quip:'拖来拖去，拖成了自己的心事',score:2},
+      {label:'把心里话说清楚，再听他们的意见',hint:'把话摊在桌上',quip:'你说得平静，屋里人第一次认真听',score:3},
+      {label:'自己拿主意，并承担结果',hint:'清醒又笃定',quip:'这一步，你走得安静又结实',score:4},
+    ]},
+    {scene:'曲终人散',icon:'🕯️',lead:'宴散了，院子里只剩你和一地灯影。',text:'这一刻你最想做什么？',options:[
+      {label:'赶紧回房，别落下什么',hint:'习惯照顾场面',quip:'你走得最快，像怕被夜色追上',score:1},
+      {label:'站着发会儿呆，什么都不想',hint:'放空一下',quip:'灯影里，你终于不用对谁笑',score:2},
+      {label:'把桌上的杯子一只只收好',hint:'给热闹一个收尾',quip:'你把散场收拾得很体面',score:3},
+      {label:'给自己留一盏灯，慢慢走回去',hint:'与孤独和解',quip:'你不需要谁陪，也能走得稳',score:4},
+    ]},
+  ],
+  tiers:[
+    {name:'林黛玉 · 潇湘妃子',desc:'你先看见细节，再听见自己。敏感不是脆弱，是把世界读得太细。',
+     intensity:25,persona:'把心事写进诗里的人',signature:'别人看见热闹，我看见热闹背后的那点凉',
+     scenes:['秋窗夜雨时，你的词比雨还长','落花满地，别人说扫了，你却想找个干净角落安放','一句无心的话，你能品出三层意思'],
+     teammate:'队友说：你在的时候，连沉默都变得有分寸，你比谁都懂没说出口的那半句。',
+     tips:[{'title':'给心松绑','text':'不是每一句闲话都值得过夜，想不通的先放着。'},{'title':'让才华出口','text':'把你的细腻写成几句真话，别只留在心里。'}],
+     dims:['灵气：你把别人略过的细节都读到了','暖意：你的好意藏在旁人看不见的地方','骨气：珍珠也有棱，只是不轻易亮出来','静气：独处是你给自己留的一扇窗'],
+     diag:'你不是玻璃心，只是把世界读得太细；记得给自己也留一点粗心。'},
+    {name:'薛宝钗 · 蘅芜君',desc:'你把体面留给所有人，把情绪放在自己心里，让场面稳稳地落住。',
+     intensity:44,persona:'让每个人都舒服的人',signature:'话不说满，事不做绝，让每个人都舒服地留在场面里',
+     scenes:['宫花最后两枝才到手上，你笑说正好压轴','刘姥姥被取笑时，你悄悄递眼色让她少说两句','别人背后议论，你听完就放下：与我无关'],
+     teammate:'队友说：有你在场谁都不会尴尬，你总能把话头接得刚刚好。',
+     tips:[{'title':'说一次真心话','text':'偶尔把你的不喜欢讲出来，关系反而更近。'},{'title':'别总当缓冲带','text':'不是每个场面都需要你去圆，累了也可以先走。'}],
+     dims:['灵气：你的巧思藏在妥帖的表达里','暖意：你最擅长把尴尬化成好意','骨气：你守的是分寸，不是退让','静气：无花正好，你把清冷住成了自在'],
+     diag:'你把所有人照顾得很好，下一步是把自己也放进照顾名单。'},
+    {name:'贾探春 · 蕉下客',desc:'你清醒、有担当，看得懂规矩，也敢把不合理的规矩问回去。',
+     intensity:62,persona:'把规矩讲明白的人',signature:'我可以温柔，但我的边界要写得清清楚楚',
+     scenes:['有人翻你的匣子，你平静地问凭的是哪条规矩','月钱被压，你把账算得明明白白','中秋家宴被说太倔，你笑着认下也不改口径'],
+     teammate:'队友说：有你在，大家知道话该说到哪里、事该怎么做，心里很稳。',
+     tips:[{'title':'留一点软','text':'原则可以硬，语气可以软，效果会更好。'},{'title':'别急着扛全部','text':'分清哪些是你的责任，哪些不是。'}],
+     dims:['灵气：你擅长把复杂的事一眼看穿','暖意：你的关心常常带着一份担当','骨气：你的边界清楚，说话也有分量','静气：吵不吵都由你决定，节奏在你手上'],
+     diag:'你站得很直，偶尔也允许自己不解释、不扛场。'},
+    {name:'史湘云 · 枕霞旧友',desc:'你明朗、爽利、记得住别人的好，走到哪里都自带一小片晴天。',
+     intensity:80,persona:'把场面点亮的人',signature:'醉眠芍药也无所谓，快活这件事要当场说完',
+     scenes:['扑蝶时听见私密话，你笑着岔开话题带走场面','朋友半夜捎来旧手帕，你写两句自己的旧事回过去','曲终人散，你还要给自己留一盏灯慢慢走'],
+     teammate:'队友说：有你在的局不会冷，你笑一声，大家就都放松了。',
+     tips:[{'title':'慢半拍再答应','text':'热闹里也留点时间问问自己是不是真的想做。'},{'title':'把话头分一半','text':'让别人也亮一盏灯，你会收获更多真心。'}],
+     dims:['灵气：你的才情是脱口而出的那种','暖意：你用快乐照顾别人的情绪','骨气：你敢说敢做，不委屈自己成全场面','静气：热闹过后你也能安安静静收尾'],
+     diag:'你把光分给了大家，也记得留一点给自己取暖。'},
+    {name:'王熙凤 · 凤姑娘',desc:'你机敏、果断、镇得住场，别人还在犹豫时，你已经把事情办完了。',
+     intensity:100,persona:'把整盘棋都看清的人',signature:'场面到我这儿就有了规矩，难题到我这儿就有了说法',
+     scenes:['当众把规矩摆出来，一字不让，也把体面争回来','中秋联诗一开口就压住全场，夜都静了','众人都在劝，只有你替他把真话讲出来'],
+     teammate:'队友说：你办事我放心，但有时候真希望你能把话头递过来一点。',
+     tips:[{'title':'把舞台分出去','text':'少说一句，让别人也有表现的机会。'},{'title':'给自己留一盏灯','text':'不是所有事都要你亲自收尾，你也该早点休息。'}],
+     dims:['灵气：你反应快，一句能顶别人三句','暖意：你的照顾很实在，直接把事办了','骨气：你敢争敢断，边界从不靠别人施舍','静气：场面再乱，你的心里也有一张清单'],
+     diag:'你撑得住全场，也该允许自己有撑不住的时候。'},
+  ],
+};
+
+/* ===== 状态与渲染 ===== */
+let qi=0, answers=[], quipTimer=null, calcTimer=null, lastResult=null;
+const $=id=>document.getElementById(id);
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(''+name).classList.add('active');
+  window.scrollTo(0,0);
+  if(name==='quiz') renderQuestion();
+  if(name==='calc') runCalc();
+}
+function renderChips(){
+  const per=Math.ceil(DATA.questions.length/4);
+  $('chips').innerHTML=DATA.dimensions.map((d,i)=>{
+    const cls=qi>=per*(i+1)?'done':(qi>=per*i?'active':'');
+    return `<span class="chip ${cls}">${d.name}</span>`;
+  }).join('');
+}
+function renderQuestion(){
+  const q=DATA.questions[qi];
+  $('qNum').textContent=qi+1; $('qTotal').textContent=DATA.questions.length;
+  $('progress').style.width=((qi+1)/DATA.questions.length*100)+'%';
+  const per=Math.ceil(DATA.questions.length/4);
+  $('dimName').textContent=DATA.dimensions[Math.min(3,Math.floor(qi/per))].name;
+  $('qIcon').textContent=q.icon; $('qScene').textContent=q.scene;
+  $('qText').textContent=q.text; $('qLead').textContent=q.lead;
+  $('opts').innerHTML=q.options.map((o,i)=>
+    `<div class="opt" data-i="${i}" onclick="pick(${i})"><span class="label">${o.label}</span><span class="tick">✓</span><div class="hint">${o.hint}</div></div>`
+  ).join('');
+  renderChips();
+}
+function pick(i){
+  if($('quip').classList.contains('show'))return;
+  const q=DATA.questions[qi], o=q.options[i];
+  answers[qi]=o.score;
+  document.querySelectorAll('.opt').forEach((el,idx)=>el.classList.toggle('sel',idx===i));
+  $('quipText').textContent=o.quip;
+  $('quip').classList.add('show');
+  clearTimeout(quipTimer);
+  quipTimer=setTimeout(nextQuestion,1500); // ≥1000ms，可点击跳过
+}
+function nextQuestion(){
+  clearTimeout(quipTimer);
+  $('quip').classList.remove('show');
+  if(qi<DATA.questions.length-1){qi++;renderQuestion();}
+  else go('calc');
+}
+const CALC_QUOTES=['正在把你的回答摊开来看…','每一句回复都有它的性格…','给大观园体质做个体检…','快好了，命册马上翻开…','正在匹配你的专属人设…'];
+function runCalc(){
+  $('calcQuote').textContent=CALC_QUOTES[0];
+  $('calcSteps').innerHTML=['逐题读取你的选择','汇总灵气 / 暖意 / 骨气 / 静气','匹配最接近的姑娘人设'].map(s=>`<div>✓ ${s}</div>`).join('');
+  let n=0;clearInterval(calcTimer);
+  calcTimer=setInterval(()=>{n++;$('calcQuote').textContent=CALC_QUOTES[n%CALC_QUOTES.length];},600);
+  setTimeout(()=>{clearInterval(calcTimer);renderResult();go('result');},2200);
+}
+function renderResult(){
+  const total=answers.reduce((a,b)=>a+b,0);
+  const max=DATA.questions.length*4;
+  const score=Math.round(total/max*100);
+  const tier=DATA.tiers.reduce((best,t)=>Math.abs(t.intensity-score)<Math.abs(best.intensity-score)?t:best,DATA.tiers[0]);
+  const per=4;
+  const dimVals=DATA.dimensions.map((d,di)=>{
+    const arr=answers.slice(di*per,(di+1)*per);
+    return Math.round(arr.reduce((a,b)=>a+b,0)/(arr.length*4)*100);
+  });
+  document.documentElement.style.setProperty('--main',DATA.theme.main);
+  document.documentElement.style.setProperty('--deep',DATA.theme.deep);
+  document.documentElement.style.setProperty('--soft',DATA.theme.soft);
+  document.documentElement.style.setProperty('--grad',DATA.theme.grad);
+  $('resScore').textContent=score;
+  $('ringFill').setAttribute('stroke-dashoffset',(326.7*(1-score/100)).toFixed(1));
+  $('ringFill').style.strokeDashoffset=(326.7*(1-score/100)).toFixed(1);
+  $('resName').textContent=tier.name; $('resSign').textContent='「'+tier.signature+'」';
+  $('resDesc').textContent=tier.persona+'。'+tier.desc;
+  $('resDims').innerHTML=DATA.dimensions.map((d,i)=>
+    `<div class="bar-row"><span>${d.name}</span><div class="bar"><i style="width:${dimVals[i]}%"></i></div><b>${dimVals[i]}</b></div>
+     <p class="dim-note">${tier.dims[i]}</p>`
+  ).join('');
+  $('resDiag').textContent=tier.diag;
+  $('resScenes').innerHTML=tier.scenes.map((s,i)=>`<div class="scene-item">${i+1}. ${s}</div>`).join('');
+  $('resTeammate').textContent=tier.teammate;
+  $('resTips').innerHTML=tier.tips.map(t=>`<div class="tip"><b>${t.title}</b><span>${t.text}</span></div>`).join('');
+  const dims=DATA.dimensions.map((d,i)=>d.name+' '+dimVals[i]).join(' / ');
+  const share=`【${DATA.title}】我的结果：${tier.name}（指数 ${score}）\n人设签名：${tier.signature}\n四维表现：${dims}\n一句诊断：${tier.diag}\n${DATA.commentHook}\n${DATA.conversion}\n娱乐向趣味测试，结果仅供参考。`;
+  $('shareText').textContent=share;
+  lastResult={tier,score,dimVals};
+}
+function copyShare(){
+  const t=$('shareText').textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>alert('已复制结果文案'));
+  else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();alert('已复制结果文案');}
+}
+function restart(){qi=0;answers=[];go('cover');}
+
+/* ===== 原生 Canvas 2D 导出完整结果长图：不依赖 foreignObject，预览面板内也能落图 ===== */
+function wrapText(ctx,text,maxWidth){
+  const lines=[];let cur='';
+  for(const ch of text){
+    if(ctx.measureText(cur+ch).width>maxWidth&&cur){lines.push(cur);cur=ch;}
+    else cur+=ch;
+  }
+  if(cur)lines.push(cur);
+  return lines;
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function exportPng(){
+  const btn=$('exportBtn');
+  try{
+    if(!lastResult){alert('请先完成测试');return;}
+    btn.disabled=true;btn.textContent='生成中…';
+    const {tier,score,dimVals}=lastResult;
+    const cv=document.createElement('canvas');cv.width=1080;cv.height=2700;
+    const ctx=cv.getContext('2d');ctx.textBaseline='top';
+    const ink='#3B2B39',deep='#6E4565',muted='#8A7488';
+    // 背景与顶部渐变
+    ctx.fillStyle='#FBF7F9';ctx.fillRect(0,0,1080,2700);
+    const head=ctx.createLinearGradient(0,0,1080,620);
+    head.addColorStop(0,'#E9CBD9');head.addColorStop(.55,'#B98AA5');head.addColorStop(1,'#7D5475');
+    ctx.fillStyle=head;ctx.fillRect(0,0,1080,620);
+    ctx.fillStyle='rgba(255,255,255,.14)';
+    for(let x=40;x<1080;x+=40)for(let y=40;y<620;y+=40){ctx.beginPath();ctx.arc(x,y,1.4,0,Math.PI*2);ctx.fill();}
+    ctx.fillStyle='#FFFFFF';ctx.font='700 30px -apple-system,PingFang SC,sans-serif';
+    ctx.fillText('大观园人格小测 · 16 题',70,64);
+    ctx.font='900 62px -apple-system,PingFang SC,sans-serif';
+    ctx.fillText(DATA.title,70,126);
+    // 指数环
+    const cx=170,cy=360,r=92;
+    ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=18;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='#FFF3A6';ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*score/100);ctx.stroke();
+    ctx.fillStyle='#FFFFFF';ctx.font='900 60px -apple-system,PingFang SC,sans-serif';
+    ctx.textAlign='center';ctx.fillText(String(score),cx,cy-36);
+    ctx.font='24px -apple-system,PingFang SC,sans-serif';ctx.fillText('专属指数',cx,cy+34);ctx.textAlign='left';
+    ctx.fillStyle='#FFFFFF';ctx.font='900 52px -apple-system,PingFang SC,sans-serif';
+    ctx.fillText(tier.name,320,292);
+    ctx.font='28px -apple-system,PingFang SC,sans-serif';
+    wrapText(ctx,'「'+tier.signature+'」',690).slice(0,2).forEach((line,i)=>ctx.fillText(line,320,362+i*42));
+    // 内容块助手
+    let y=680;
+    const card=(title,draw)=>{
+      ctx.fillStyle='rgba(110,69,101,.06)';roundRect(ctx,60,y,960,20,10);ctx.fill();
+      ctx.fillStyle=deep;ctx.font='800 36px -apple-system,PingFang SC,sans-serif';
+      ctx.fillText(title,80,y+44);y+=100;
+      draw();y+=44;
+    };
+    const para=(text,size=32)=>{
+      ctx.fillStyle=ink;ctx.font=`${size}px -apple-system,PingFang SC,sans-serif`;
+      wrapText(ctx,text,890).forEach(line=>{ctx.fillText(line,80,y);y+=size*1.55;});
+    };
+    card('你的气质解读',()=>para(tier.persona+'。'+tier.desc));
+    card('四维气质拆解',()=>{
+      DATA.dimensions.forEach((d,i)=>{
+        ctx.fillStyle=deep;ctx.font='700 30px -apple-system,PingFang SC,sans-serif';ctx.fillText(d.name,80,y);
+        ctx.fillStyle='#F0E6EE';roundRect(ctx,190,y+4,600,22,11);ctx.fill();
+        ctx.fillStyle='#A27493';roundRect(ctx,190,y+4,600*dimVals[i]/100,22,11);ctx.fill();
+        ctx.fillStyle=deep;ctx.font='800 28px -apple-system,PingFang SC,sans-serif';ctx.fillText(String(dimVals[i]),810,y);
+        y+=48;
+        ctx.fillStyle=muted;ctx.font='25px -apple-system,PingFang SC,sans-serif';
+        wrapText(ctx,tier.dims[i],890).forEach(line=>{ctx.fillText(line,80,y);y+=36;});
+        y+=16;
+      });
+    });
+    card('一句话诊断',()=>para(tier.diag));
+    card('名场面回放',()=>{
+      tier.scenes.forEach((s,i)=>{
+        ctx.fillStyle='#F8EEF4';roundRect(ctx,80,y,890,82,16);ctx.fill();
+        ctx.fillStyle=deep;ctx.font='800 28px -apple-system,PingFang SC,sans-serif';
+        ctx.fillText(String(i+1)+'.',100,y+22);
+        ctx.fillStyle=ink;ctx.font='29px -apple-system,PingFang SC,sans-serif';
+        wrapText(ctx,s,790).slice(0,2).forEach((line,j)=>ctx.fillText(line,150,y+18+j*36));
+        y+=96;
+      });
+    });
+    card('队友视角',()=>para(tier.teammate));
+    card('给你的一小步建议',()=>{
+      tier.tips.forEach(t=>{
+        ctx.fillStyle=deep;ctx.font='800 30px -apple-system,PingFang SC,sans-serif';ctx.fillText(t.title,80,y);
+        ctx.fillStyle=ink;ctx.font='29px -apple-system,PingFang SC,sans-serif';
+        wrapText(ctx,t.text,880).forEach(line=>{ctx.fillText(line,80,y+42);y+=44;});
+        y+=24;
+      });
+    });
+    card('分享全文',()=>{
+      ctx.fillStyle='#F8EEF4';roundRect(ctx,80,y,890,430,18);ctx.fill();
+      ctx.fillStyle='#5A4357';ctx.font='27px -apple-system,PingFang SC,sans-serif';
+      wrapText(ctx,$('shareText').textContent,830).slice(0,9).forEach((line,i)=>ctx.fillText(line,110,y+30+i*42));
+      y+=450;
+    });
+    ctx.fillStyle='#A891A2';ctx.font='26px -apple-system,PingFang SC,sans-serif';
+    ctx.fillText('娱乐向趣味测试，结果仅供参考，不构成心理诊断',80,2620);
+    // 页内预览 + 下载兜底
+    const data=cv.toDataURL('image/png');
+    const name=DATA.title+'-'+tier.name+'.png';
+    $('resExportTitle').textContent='已生成：'+tier.name;
+    $('resExportImg').src=data;
+    $('resExportLink').href=data;$('resExportLink').download=name;
+    $('resExportModal').classList.add('show');
+    cv.toBlob(blob=>{
+      if(!blob)return;
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    },'image/png');
+  }catch(e){console.error(e);alert('导出失败：'+e.message+'，可用手机截图保存');}
+  finally{btn.disabled=false;btn.textContent='导出全页图片分享';}
+}
+$('coverTitles').innerHTML=DATA.cover.titles.map(t=>`<span>${t}</span>`).join('');
+$('coverEyebrow').textContent=DATA.cover.eyebrow;
+$('coverH1').innerHTML=DATA.cover.text;
+$('coverSub').textContent=DATA.subtitle;
+$('coverHook').textContent=DATA.hook;
+document.title=DATA.title;
+</script>
+</body>
+</html>

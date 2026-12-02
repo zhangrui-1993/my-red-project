@@ -97,6 +97,12 @@ const router = createRouter({
       meta: { title: '2026 关键词 · 上架素材' },
       component: () => import('@/views/yearkeyword/index.vue'),
     },
+    {
+      path: '/fun-tests/kaigua',
+      name: 'kaigua',
+      meta: { title: '你的人生开挂在几岁？' },
+      component: () => import('@/views/kaigua/index.vue'),
+    },
     // 独立运行时，根路径进入上架素材总览；若并入已有站点，删掉这条重定向即可
     { path: '/', redirect: '/fun-tests' },
   ],
