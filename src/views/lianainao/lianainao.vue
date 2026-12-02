@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { toPng } from 'html-to-image'
 import { DIMENSIONS, OPTIONS, QUESTIONS } from './data'
 import { buildShareText, calcResult } from './scoring'
 import { buildPoster } from './poster'
@@ -21,6 +22,8 @@ const barProgress = ref<number[]>([])
 
 const posterUrl = ref('')
 const posterOpen = ref(false)
+const exporting = ref(false)
+const resultCard = ref<HTMLElement | null>(null)
 const toast = ref('')
 
 /* ---------- 入场暗号 ---------- */
@@ -255,11 +258,44 @@ function restart() {
 }
 
 /* ---------- 结果卡片 ---------- */
-function openPoster() {
-  if (!result.value) return
-  posterUrl.value = buildPoster(result.value).dataUrl
-  posterOpen.value = true
-  document.body.style.overflow = 'hidden'
+async function openPoster() {
+  if (!result.value || exporting.value || !resultCard.value) return
+  exporting.value = true
+  // 锁定动画终值：用户若在数字滚动/进度条动画途中点击，导出的仍是最终结果
+  displayIndex.value = result.value.index
+  ringProgress.value = result.value.index
+  barProgress.value = result.value.dims.map((d) => d.value)
+  await nextTick()
+  const node = resultCard.value
+  // 导出期间隐藏操作区、关闭动画与阴影，避免截图库把按钮和动画中间态拍进去
+  node.classList.add('exporting')
+  try {
+    const dataUrl = await toPng(node, {
+      pixelRatio: 2,
+      cacheBust: true,
+      backgroundColor: '#ffffff',
+      width: node.scrollWidth,
+      height: node.scrollHeight,
+      style: { margin: '0', transform: 'none' },
+    })
+    posterUrl.value = dataUrl
+    posterOpen.value = true
+    document.body.style.overflow = 'hidden'
+  } catch (error) {
+    console.error('导出完整结果图失败', error)
+    // 兜底：html-to-image 不可用时退回简版 canvas 卡片，并如实告知
+    try {
+      posterUrl.value = buildPoster(result.value).dataUrl
+      posterOpen.value = true
+      document.body.style.overflow = 'hidden'
+      showToast('完整长图生成失败，已显示简版卡片')
+    } catch {
+      showToast('生成失败，请长按页面截图保存')
+    }
+  } finally {
+    node.classList.remove('exporting')
+    exporting.value = false
+  }
 }
 
 function closePoster() {
@@ -451,7 +487,7 @@ onUnmounted(() => {
       </section>
 
       <!-- 结果 -->
-      <section v-else-if="result" class="ln-panel ln-rise">
+      <section v-else-if="result" ref="resultCard" class="ln-panel ln-rise">
         <div class="ln-result-top">
           <div class="ln-ring">
             <svg width="158" height="158" viewBox="0 0 158 158" aria-hidden="true">
@@ -461,14 +497,25 @@ onUnmounted(() => {
                   <stop offset="100%" stop-color="#ff9a76" />
                 </linearGradient>
               </defs>
-              <circle class="ln-ring-bg" cx="79" cy="79" :r="RING_R" fill="none" stroke-width="11" />
+              <circle
+                class="ln-ring-bg"
+                cx="79"
+                cy="79"
+                :r="RING_R"
+                fill="none"
+                stroke="#f7e9ee"
+                stroke-width="11"
+                style="stroke: #f7e9ee; stroke-width: 11"
+              />
               <circle
                 class="ln-ring-fg"
                 cx="79"
                 cy="79"
                 :r="RING_R"
                 fill="none"
+                stroke="url(#lnRing)"
                 stroke-width="11"
+                style="stroke: url(#lnRing); stroke-width: 11"
                 :stroke-dasharray="RING_C"
                 :stroke-dashoffset="ringOffset"
               />
@@ -557,7 +604,10 @@ onUnmounted(() => {
         </div>
 
         <div class="ln-actions">
-          <button class="ln-btn" type="button" @click="openPoster">生成我的结果卡片</button>
+          <button class="ln-btn" type="button" :disabled="exporting" @click="openPoster">
+            <span v-if="exporting" class="ln-spinner" aria-hidden="true"></span>
+            生成我的结果卡片
+          </button>
           <div class="ln-row">
             <button class="ln-btn ghost small" type="button" @click="copyResult">复制结果文案</button>
             <button class="ln-btn ghost small" type="button" @click="restart">再测一次</button>
@@ -596,8 +646,10 @@ onUnmounted(() => {
 
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 26px 20px 48px;
-  overflow-x: hidden;
+  /* clip 不会像 hidden 那样把 overflow-y 隐式变成 auto，避免嵌套滚动容器拖慢滚轮 */
+  overflow-x: clip;
   color: var(--ink);
   background: linear-gradient(160deg, #fdf7f6 0%, #fdf6fa 52%, #f6f1ff 100%);
 }
@@ -620,7 +672,7 @@ onUnmounted(() => {
   width: 300px;
   height: 300px;
   background: #e7dcff;
-  bottom: -100px;
+  bottom: 0;
   right: -90px;
 }
 .ln-b3 {
@@ -1368,6 +1420,42 @@ onUnmounted(() => {
 .ln-row .ln-btn {
   flex: 1;
 }
+.ln-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lnSpin 0.8s linear infinite;
+}
+@keyframes lnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* 导出长图时：隐藏操作区，关掉动画/阴影/滤镜，保留背景装饰与 SVG 描边 */
+.ln-panel.exporting {
+  animation: none !important;
+  transform: none !important;
+}
+.ln-panel.exporting .ln-actions,
+.ln-panel.exporting .ln-spinner {
+  display: none !important;
+}
+.ln-panel.exporting *,
+.ln-panel.exporting *::before,
+.ln-panel.exporting *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.ln-panel.exporting .ln-ring-fg,
+.ln-panel.exporting .ln-ring-bg {
+  filter: none !important;
+}
 .ln-result-foot {
   margin: 16px 0 0;
   font-size: 11px;
@@ -1382,7 +1470,8 @@ onUnmounted(() => {
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
+  /* 长图时从顶部开始滚动，避免 flex 居中导致上半部分滚不到 */
+  align-items: flex-start;
   justify-content: center;
   padding: 20px;
   background: rgba(45, 30, 40, 0.55);
@@ -1391,13 +1480,13 @@ onUnmounted(() => {
 .ln-modal-inner {
   width: 100%;
   max-width: 340px;
-  max-height: 92vh;
+  /* 内容短时靠 margin:auto 居中，内容长时正常撑开由外层滚动 */
+  margin: auto;
   padding: 18px;
   border-radius: 22px;
   background: #fff;
   box-shadow: var(--shadow);
   text-align: center;
-  overflow: auto;
 }
 .ln-modal-inner img {
   display: block;
